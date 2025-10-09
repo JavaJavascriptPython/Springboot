@@ -1,0 +1,244 @@
+<!-- ============================================ -->
+<!-- FILE 1: components/login/login.component.html -->
+<!-- ============================================ -->
+<div class="login-container">
+  <div class="login-card">
+    <div class="login-header">
+      <div class="logo-circle">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+          <path d="M2 17l10 5 10-5M2 12l10 5 10-5"></path>
+        </svg>
+      </div>
+      <h1>Welcome Back</h1>
+      <p>Sign in to your dashboard</p>
+    </div>
+
+    <form (ngSubmit)="onLogin()" class="login-form">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <div class="input-wrapper">
+          <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <input 
+            type="text" 
+            id="username" 
+            [(ngModel)]="username" 
+            name="username"
+            placeholder="Enter your username"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="input-wrapper">
+          <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <input 
+            type="password" 
+            id="password" 
+            [(ngModel)]="password" 
+            name="password"
+            placeholder="Enter your password"
+            required
+          />
+        </div>
+      </div>
+
+      <div *ngIf="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </div>
+
+      <button type="submit" class="login-btn" [disabled]="isLoading">
+        <span *ngIf="!isLoading">Sign In</span>
+        <span *ngIf="isLoading" class="loader"></span>
+      </button>
+    </form>
+  </div>
+</div>
+
+
+<!-- ============================================ -->
+<!-- FILE 2: components/dashboard/dashboard.component.html -->
+<!-- ============================================ -->
+<div class="dashboard-container">
+  <app-sidebar></app-sidebar>
+  <div class="main-content">
+    <router-outlet></router-outlet>
+  </div>
+</div>
+
+
+<!-- ============================================ -->
+<!-- FILE 3: components/sidebar/sidebar.component.html -->
+<!-- ============================================ -->
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+        <path d="M2 17l10 5 10-5M2 12l10 5 10-5"></path>
+      </svg>
+    </div>
+    <h2>Dashboard</h2>
+  </div>
+
+  <nav class="sidebar-menu">
+    <div *ngFor="let item of menuItems" class="menu-item-wrapper">
+      <div 
+        class="menu-item" 
+        [class.has-children]="item.children"
+        [class.expanded]="item.expanded"
+        (click)="toggleSubmenu(item)"
+      >
+        <div class="menu-item-content">
+          <svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [innerHTML]="getIcon(item.icon)"></svg>
+          <span>{{ item.label }}</span>
+        </div>
+        <svg *ngIf="item.children" class="chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </div>
+
+      <div class="submenu" *ngIf="item.children && item.expanded">
+        <div 
+          *ngFor="let child of item.children" 
+          class="submenu-item"
+          (click)="navigateTo(child.route)"
+        >
+          <svg class="submenu-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [innerHTML]="getIcon(child.icon)"></svg>
+          <span>{{ child.label }}</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="logout-btn" (click)="logout()">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+        <polyline points="16 17 21 12 16 7"></polyline>
+        <line x1="21" y1="12" x2="9" y2="12"></line>
+      </svg>
+      <span>Logout</span>
+    </button>
+  </div>
+</div>
+
+
+<!-- ============================================ -->
+<!-- FILE 4: components/tps/tps-graph/tps-graph.component.html -->
+<!-- ============================================ -->
+<div class="content-wrapper">
+  <div class="page-header">
+    <h1>TPS Graph</h1>
+    <p>Transaction per second visualization</p>
+  </div>
+
+  <div class="card" *ngIf="isLoading">
+    <div class="loading-container">
+      <div class="spinner"></div>
+      <p>Loading graph data...</p>
+    </div>
+  </div>
+
+  <div class="card error-card" *ngIf="!isLoading && errorMessage">
+    <div class="error-content">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <h3>{{ errorMessage }}</h3>
+    </div>
+  </div>
+
+  <div class="card" *ngIf="!isLoading && !errorMessage">
+    <div class="graph-container">
+      <div class="graph-placeholder">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+        <p>Graph will be rendered here with your data</p>
+        <p class="data-info">Data points: {{ graphData.length }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================================ -->
+<!-- FILE 5: components/tps/tps-table/tps-table.component.html -->
+<!-- ============================================ -->
+<div class="content-wrapper">
+  <div class="page-header">
+    <h1>TPS Table</h1>
+    <p>Transaction per second detailed data</p>
+  </div>
+
+  <div class="card" *ngIf="isLoading">
+    <div class="loading-container">
+      <div class="spinner"></div>
+      <p>Loading table data...</p>
+    </div>
+  </div>
+
+  <div class="card error-card" *ngIf="!isLoading && errorMessage">
+    <div class="error-content">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <h3>{{ errorMessage }}</h3>
+    </div>
+  </div>
+
+  <div class="card" *ngIf="!isLoading && !errorMessage">
+    <div class="table-header">
+      <h3>Transaction Data</h3>
+      <div class="table-info">
+        <span class="badge">{{ tableData.length }} Records</span>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Timestamp</th>
+            <th>TPS Value</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of tableData; let i = index" class="table-row">
+            <td>{{ row.id || (i + 1) }}</td>
+            <td>{{ row.timestamp || 'N/A' }}</td>
+            <td class="tps-value">{{ row.tps || 0 }}</td>
+            <td>
+              <span class="status-badge" [class.success]="row.status === 'success'" [class.warning]="row.status === 'warning'">
+                {{ row.status || 'Active' }}
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="tableData.length === 0">
+            <td colspan="4" class="no-data">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"></path>
+              </svg>
+              <p>No data available</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
