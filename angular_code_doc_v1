@@ -1,0 +1,286 @@
+# Angular 6 Dashboard - Complete Setup Guide
+
+## 📋 Prerequisites
+- Node.js (v8.9 or higher)
+- Angular CLI (v6.x)
+- Java Spring Boot API running
+
+## 🚀 Step-by-Step Installation
+
+### 1. Create New Angular Project
+```bash
+ng new angular-dashboard --routing
+cd angular-dashboard
+```
+
+### 2. Create Folder Structure
+```bash
+# Create component folders
+mkdir -p src/app/components/login
+mkdir -p src/app/components/dashboard
+mkdir -p src/app/components/sidebar
+mkdir -p src/app/components/tps/tps-graph
+mkdir -p src/app/components/tps/tps-table
+
+# Create service and guard folders
+mkdir -p src/app/services
+mkdir -p src/app/guards
+```
+
+### 3. Generate Components
+```bash
+ng g component components/login
+ng g component components/dashboard
+ng g component components/sidebar
+ng g component components/tps/tps-graph
+ng g component components/tps/tps-table
+```
+
+### 4. Generate Services and Guard
+```bash
+ng g service services/auth
+ng g service services/tps
+ng g guard guards/auth
+```
+
+## 📁 File Structure
+```
+src/app/
+├── components/
+│   ├── login/
+│   │   ├── login.component.ts
+│   │   ├── login.component.html
+│   │   └── login.component.css
+│   ├── dashboard/
+│   │   ├── dashboard.component.ts
+│   │   ├── dashboard.component.html
+│   │   └── dashboard.component.css
+│   ├── sidebar/
+│   │   ├── sidebar.component.ts
+│   │   ├── sidebar.component.html
+│   │   └── sidebar.component.css
+│   └── tps/
+│       ├── tps-graph/
+│       │   ├── tps-graph.component.ts
+│       │   ├── tps-graph.component.html
+│       │   └── tps-graph.component.css
+│       └── tps-table/
+│           ├── tps-table.component.ts
+│           ├── tps-table.component.html
+│           └── tps-table.component.css
+├── services/
+│   ├── auth.service.ts
+│   └── tps.service.ts
+├── guards/
+│   └── auth.guard.ts
+├── app-routing.module.ts
+├── app.module.ts
+└── app.component.ts
+```
+
+## 📝 Copy Files
+
+### TypeScript Files
+Copy all TypeScript code from **"Angular 6 Dashboard - TypeScript Files"** artifact:
+- File 1 → `src/app/app-routing.module.ts`
+- File 2 → `src/app/guards/auth.guard.ts`
+- File 3 → `src/app/services/auth.service.ts`
+- File 4 → `src/app/services/tps.service.ts`
+- File 5 → `src/app/components/login/login.component.ts`
+- File 6 → `src/app/components/dashboard/dashboard.component.ts`
+- File 7 → `src/app/components/sidebar/sidebar.component.ts`
+- File 8 → `src/app/components/tps/tps-graph/tps-graph.component.ts`
+- File 9 → `src/app/components/tps/tps-table/tps-table.component.ts`
+- File 10 → `src/app/app.module.ts`
+- File 11 → `src/app/app.component.ts`
+
+### HTML Templates
+Copy all HTML code from **"Angular 6 Dashboard - HTML Templates"** artifact:
+- File 1 → `src/app/components/login/login.component.html`
+- File 2 → `src/app/components/dashboard/dashboard.component.html`
+- File 3 → `src/app/components/sidebar/sidebar.component.html`
+- File 4 → `src/app/components/tps/tps-graph/tps-graph.component.html`
+- File 5 → `src/app/components/tps/tps-table/tps-table.component.html`
+
+### CSS Styles
+Copy all CSS code from **"Angular 6 Dashboard - CSS Styles"** artifact:
+- File 1 → `src/styles.css` (Global styles)
+- File 2 → `src/app/components/login/login.component.css`
+- File 3 → `src/app/components/dashboard/dashboard.component.css`
+- File 4 → `src/app/components/sidebar/sidebar.component.css`
+- File 5 → `src/app/components/tps/tps-graph/tps-graph.component.css`
+- File 6 → `src/app/components/tps/tps-table/tps-table.component.css`
+
+## ⚙️ Configuration
+
+### Update API URLs
+Update the API URL in both service files:
+
+**auth.service.ts** (line 13):
+```typescript
+private apiUrl = 'http://your-spring-boot-url:8080/api';
+```
+
+**tps.service.ts** (line 13):
+```typescript
+private apiUrl = 'http://your-spring-boot-url:8080/api';
+```
+
+## 🔧 Spring Boot API Requirements
+
+### Expected API Endpoints
+
+#### 1. Login Endpoint
+```
+POST /api/login
+Request Body: { "username": "string", "password": "string" }
+Response: { "token": "jwt_token_here" }
+```
+
+#### 2. TPS Graph Endpoint
+```
+GET /api/tps/graph
+Headers: { "Authorization": "Bearer <token>" }
+Response: { "data": [...] }
+```
+
+#### 3. TPS Table Endpoint
+```
+GET /api/tps/table
+Headers: { "Authorization": "Bearer <token>" }
+Response: { "data": [...] }
+```
+
+### Sample Response Format
+
+**TPS Graph Response:**
+```json
+{
+  "data": [
+    { "timestamp": "2025-01-01T10:00:00", "value": 120 },
+    { "timestamp": "2025-01-01T11:00:00", "value": 150 }
+  ]
+}
+```
+
+**TPS Table Response:**
+```json
+{
+  "data": [
+    { "id": 1, "timestamp": "2025-01-01T10:00:00", "tps": 120, "status": "success" },
+    { "id": 2, "timestamp": "2025-01-01T11:00:00", "tps": 150, "status": "warning" }
+  ]
+}
+```
+
+## 🎨 Features Included
+
+### ✅ Authentication
+- JWT token-based authentication
+- Token stored in localStorage
+- AuthGuard protecting routes
+- Automatic redirection on login/logout
+
+### ✅ Components
+- **Login**: Beautiful gradient design with animations
+- **Dashboard**: Main layout container
+- **Sidebar**: Sticky navigation with expandable menu
+- **TPS Graph**: Data visualization placeholder
+- **TPS Table**: Responsive data table with styling
+
+### ✅ Design Features
+- Sky blue (#4facfe) as primary color
+- Smooth animations and transitions
+- Modern minimal design
+- No Angular Material dependency
+- Fully responsive
+- Loading states and error handling
+- Access denied (403) handling
+
+### ✅ Business Logic
+- JWT sent with every API request
+- Routes redirect to login if not authenticated
+- Expandable menu items (TPS has children)
+- Logout clears token and redirects
+- Error messages for failed requests
+
+## 🏃 Run the Application
+
+### Development Server
+```bash
+ng serve
+```
+
+### Access Application
+Open browser and navigate to:
+```
+http://localhost:4200
+```
+
+### Default Route
+Application will automatically redirect to `/login` if not authenticated.
+
+## 🔐 Authentication Flow
+
+1. User enters username and password
+2. Application calls Spring Boot `/api/login`
+3. Spring Boot validates and returns JWT token
+4. Token stored in localStorage
+5. User redirected to `/dashboard`
+6. All subsequent API calls include JWT in Authorization header
+7. On logout, token is removed and user redirected to login
+
+## 🛡️ Route Protection
+
+All routes except `/login` are protected by AuthGuard:
+- `/dashboard` - Protected
+- `/dashboard/tps-graph` - Protected
+- `/dashboard/tps-table` - Protected
+
+## 📱 Responsive Design
+
+The application is fully responsive:
+- Desktop: Full sidebar + content
+- Mobile: Sidebar hidden (can be enhanced with toggle)
+
+## 🎯 Key Files to Customize
+
+### API Configuration
+- `src/app/services/auth.service.ts` - Login API URL
+- `src/app/services/tps.service.ts` - TPS data API URLs
+
+### Styling
+- `src/styles.css` - Global styles and colors
+- Component CSS files - Individual component styling
+
+### Menu Items
+- `src/app/components/sidebar/sidebar.component.ts` - menuItems array
+
+## 🐛 Troubleshooting
+
+### Issue: CORS errors
+**Solution**: Enable CORS in Spring Boot application
+
+### Issue: 401 Unauthorized
+**Solution**: Check JWT token is being sent correctly
+
+### Issue: Components not displaying
+**Solution**: Verify routing configuration and imports in app.module.ts
+
+### Issue: Styles not applying
+**Solution**: Check that CSS files are linked correctly in component decorator
+
+## 📚 Additional Notes
+
+- The graph component currently shows a placeholder. Integrate with Chart.js or D3.js for real graphs.
+- Table component displays data from API response.
+- All animations are CSS-based for better performance.
+- Forms use Angular's FormsModule (already imported).
+
+## 🎉 You're Done!
+
+Your Angular 6 dashboard with JWT authentication is now ready to use!
+
+For any issues or questions, refer to:
+- Angular 6 Documentation: https://v6.angular.io/docs
+- RxJS Documentation: https://rxjs.dev/guide/overview
