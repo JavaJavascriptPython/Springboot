@@ -1,0 +1,440 @@
+// ============================================
+// FILE 1: app-routing.module.ts
+// ============================================
+import { NgModule } from '@angular/core';
+import { RouterModule, Routes } from '@angular/router';
+import { LoginComponent } from './components/login/login.component';
+import { DashboardComponent } from './components/dashboard/dashboard.component';
+import { TpsGraphComponent } from './components/tps/tps-graph/tps-graph.component';
+import { TpsTableComponent } from './components/tps/tps-table/tps-table.component';
+import { AuthGuard } from './guards/auth.guard';
+
+const routes: Routes = [
+  { path: 'login', component: LoginComponent },
+  { 
+    path: 'dashboard', 
+    component: DashboardComponent,
+    canActivate: [AuthGuard],
+    children: [
+      { path: 'tps-graph', component: TpsGraphComponent },
+      { path: 'tps-table', component: TpsTableComponent }
+    ]
+  },
+  { path: '', redirectTo: '/login', pathMatch: 'full' },
+  { path: '**', redirectTo: '/login' }
+];
+
+@NgModule({
+  imports: [RouterModule.forRoot(routes)],
+  exports: [RouterModule]
+})
+export class AppRoutingModule { }
+
+
+// ============================================
+// FILE 2: guards/auth.guard.ts
+// ============================================
+import { Injectable } from '@angular/core';
+import { CanActivate, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { AuthService } from '../services/auth.service';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AuthGuard implements CanActivate {
+  
+  constructor(
+    private authService: AuthService,
+    private router: Router
+  ) {}
+
+  canActivate(
+    route: ActivatedRouteSnapshot,
+    state: RouterStateSnapshot
+  ): boolean {
+    if (this.authService.isLoggedIn()) {
+      return true;
+    }
+    this.router.navigate(['/login']);
+    return false;
+  }
+}
+
+
+// ============================================
+// FILE 3: services/auth.service.ts
+// ============================================
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AuthService {
+  
+  private apiUrl = 'http://localhost:8080/api';
+  private tokenKey = 'jwt_token';
+
+  constructor(private http: HttpClient) {}
+
+  login(username: string, password: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/login`, { username, password })
+      .pipe(
+        map((response: any) => {
+          if (response && response.token) {
+            localStorage.setItem(this.tokenKey, response.token);
+          }
+          return response;
+        })
+      );
+  }
+
+  logout(): void {
+    localStorage.removeItem(this.tokenKey);
+  }
+
+  isLoggedIn(): boolean {
+    return !!localStorage.getItem(this.tokenKey);
+  }
+
+  getToken(): string | null {
+    return localStorage.getItem(this.tokenKey);
+  }
+
+  getAuthHeaders(): HttpHeaders {
+    const token = this.getToken();
+    return new HttpHeaders({
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    });
+  }
+}
+
+
+// ============================================
+// FILE 4: services/tps.service.ts
+// ============================================
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { AuthService } from './auth.service';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class TpsService {
+  
+  private apiUrl = 'http://localhost:8080/api';
+
+  constructor(
+    private http: HttpClient,
+    private authService: AuthService
+  ) {}
+
+  getTpsGraphData(): Observable<any> {
+    const headers = this.authService.getAuthHeaders();
+    return this.http.get(`${this.apiUrl}/tps/graph`, { headers });
+  }
+
+  getTpsTableData(): Observable<any> {
+    const headers = this.authService.getAuthHeaders();
+    return this.http.get(`${this.apiUrl}/tps/table`, { headers });
+  }
+}
+
+
+// ============================================
+// FILE 5: components/login/login.component.ts
+// ============================================
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
+
+@Component({
+  selector: 'app-login',
+  templateUrl: './login.component.html',
+  styleUrls: ['./login.component.css']
+})
+export class LoginComponent implements OnInit {
+  
+  username: string = '';
+  password: string = '';
+  errorMessage: string = '';
+  isLoading: boolean = false;
+
+  constructor(
+    private authService: AuthService,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    if (this.authService.isLoggedIn()) {
+      this.router.navigate(['/dashboard']);
+    }
+  }
+
+  onLogin(): void {
+    this.errorMessage = '';
+    
+    if (!this.username || !this.password) {
+      this.errorMessage = 'Please enter username and password';
+      return;
+    }
+
+    this.isLoading = true;
+
+    this.authService.login(this.username, this.password).subscribe(
+      (response) => {
+        this.isLoading = false;
+        this.router.navigate(['/dashboard']);
+      },
+      (error) => {
+        this.isLoading = false;
+        this.errorMessage = error.error?.message || 'Invalid username or password';
+      }
+    );
+  }
+}
+
+
+// ============================================
+// FILE 6: components/dashboard/dashboard.component.ts
+// ============================================
+import { Component, OnInit } from '@angular/core';
+
+@Component({
+  selector: 'app-dashboard',
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.css']
+})
+export class DashboardComponent implements OnInit {
+  constructor() {}
+  ngOnInit(): void {}
+}
+
+
+// ============================================
+// FILE 7: components/sidebar/sidebar.component.ts
+// ============================================
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
+
+interface MenuItem {
+  label: string;
+  icon: string;
+  route?: string;
+  children?: MenuItem[];
+  expanded?: boolean;
+}
+
+@Component({
+  selector: 'app-sidebar',
+  templateUrl: './sidebar.component.html',
+  styleUrls: ['./sidebar.component.css']
+})
+export class SidebarComponent implements OnInit {
+
+  menuItems: MenuItem[] = [
+    {
+      label: 'Dashboard',
+      icon: 'home',
+      route: '/dashboard'
+    },
+    {
+      label: 'TPS',
+      icon: 'chart',
+      expanded: false,
+      children: [
+        { label: 'TPS Graph', icon: 'graph', route: '/dashboard/tps-graph' },
+        { label: 'TPS Table', icon: 'table', route: '/dashboard/tps-table' }
+      ]
+    }
+  ];
+
+  constructor(
+    private authService: AuthService,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {}
+
+  toggleSubmenu(item: MenuItem): void {
+    if (item.children) {
+      item.expanded = !item.expanded;
+    } else if (item.route) {
+      this.router.navigate([item.route]);
+    }
+  }
+
+  navigateTo(route: string): void {
+    this.router.navigate([route]);
+  }
+
+  logout(): void {
+    this.authService.logout();
+    this.router.navigate(['/login']);
+  }
+
+  getIcon(iconName: string): string {
+    const icons: any = {
+      home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>',
+      chart: '<line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line><line x1="6" y1="20" x2="6" y2="16"></line>',
+      graph: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>',
+      table: '<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"></path>'
+    };
+    return icons[iconName] || icons.home;
+  }
+}
+
+
+// ============================================
+// FILE 8: components/tps/tps-graph/tps-graph.component.ts
+// ============================================
+import { Component, OnInit } from '@angular/core';
+import { TpsService } from '../../../services/tps.service';
+
+@Component({
+  selector: 'app-tps-graph',
+  templateUrl: './tps-graph.component.html',
+  styleUrls: ['./tps-graph.component.css']
+})
+export class TpsGraphComponent implements OnInit {
+
+  graphData: any[] = [];
+  isLoading: boolean = true;
+  errorMessage: string = '';
+
+  constructor(private tpsService: TpsService) {}
+
+  ngOnInit(): void {
+    this.loadGraphData();
+  }
+
+  loadGraphData(): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.tpsService.getTpsGraphData().subscribe(
+      (response) => {
+        this.graphData = response.data || [];
+        this.isLoading = false;
+      },
+      (error) => {
+        this.isLoading = false;
+        if (error.status === 403) {
+          this.errorMessage = 'Access not allowed. You do not have permission to view this data.';
+        } else {
+          this.errorMessage = error.error?.message || 'Failed to load graph data';
+        }
+      }
+    );
+  }
+}
+
+
+// ============================================
+// FILE 9: components/tps/tps-table/tps-table.component.ts
+// ============================================
+import { Component, OnInit } from '@angular/core';
+import { TpsService } from '../../../services/tps.service';
+
+@Component({
+  selector: 'app-tps-table',
+  templateUrl: './tps-table.component.html',
+  styleUrls: ['./tps-table.component.css']
+})
+export class TpsTableComponent implements OnInit {
+
+  tableData: any[] = [];
+  isLoading: boolean = true;
+  errorMessage: string = '';
+
+  constructor(private tpsService: TpsService) {}
+
+  ngOnInit(): void {
+    this.loadTableData();
+  }
+
+  loadTableData(): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.tpsService.getTpsTableData().subscribe(
+      (response) => {
+        this.tableData = response.data || [];
+        this.isLoading = false;
+      },
+      (error) => {
+        this.isLoading = false;
+        if (error.status === 403) {
+          this.errorMessage = 'Access not allowed. You do not have permission to view this data.';
+        } else {
+          this.errorMessage = error.error?.message || 'Failed to load table data';
+        }
+      }
+    );
+  }
+}
+
+
+// ============================================
+// FILE 10: app.module.ts
+// ============================================
+import { BrowserModule } from '@angular/platform-browser';
+import { NgModule } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { HttpClientModule } from '@angular/common/http';
+
+import { AppRoutingModule } from './app-routing.module';
+import { AppComponent } from './app.component';
+import { LoginComponent } from './components/login/login.component';
+import { DashboardComponent } from './components/dashboard/dashboard.component';
+import { SidebarComponent } from './components/sidebar/sidebar.component';
+import { TpsGraphComponent } from './components/tps/tps-graph/tps-graph.component';
+import { TpsTableComponent } from './components/tps/tps-table/tps-table.component';
+
+import { AuthService } from './services/auth.service';
+import { TpsService } from './services/tps.service';
+import { AuthGuard } from './guards/auth.guard';
+
+@NgModule({
+  declarations: [
+    AppComponent,
+    LoginComponent,
+    DashboardComponent,
+    SidebarComponent,
+    TpsGraphComponent,
+    TpsTableComponent
+  ],
+  imports: [
+    BrowserModule,
+    AppRoutingModule,
+    FormsModule,
+    HttpClientModule
+  ],
+  providers: [
+    AuthService,
+    TpsService,
+    AuthGuard
+  ],
+  bootstrap: [AppComponent]
+})
+export class AppModule { }
+
+
+// ============================================
+// FILE 11: app.component.ts
+// ============================================
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-root',
+  template: '<router-outlet></router-outlet>',
+  styles: []
+})
+export class AppComponent {
+  title = 'angular-dashboard';
+}
