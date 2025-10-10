@@ -1,0 +1,476 @@
+import { Component, OnInit } from '@angular/core';
+import { Router, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs/operators';
+import { ThemeService } from '../theme.service';
+
+@Component({
+  selector: 'app-sidebar',
+  templateUrl: './sidebar.component.html',
+  styleUrls: ['./sidebar.component.css']
+})
+export class SidebarComponent implements OnInit {
+  isCollapsed = false;
+
+  menuItems = [
+    {
+      name: 'Dashboard',
+      icon: '📊',
+      route: '/dashboard',
+      children: [],
+      isExpanded: false
+    },
+    {
+      name: 'TPS',
+      icon: '⚡',
+      route: null,
+      children: [
+        { name: 'TPS Graph', route: '/tps/graph' },
+        { name: 'TPS Table', route: '/tps/table' }
+      ],
+      isExpanded: false
+    },
+    {
+      name: 'Server Response',
+      icon: '🖥️',
+      route: '/server-response',
+      children: [],
+      isExpanded: false
+    }
+  ];
+
+  constructor(
+    public themeService: ThemeService,
+    private router: Router
+  ) {}
+
+  ngOnInit() {
+    // Auto-expand parent if child route is active
+    this.checkActiveRoute();
+    
+    // Listen to route changes to update active states
+    this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe(() => {
+        this.checkActiveRoute();
+      });
+  }
+
+  // Check current route and expand parent if child is active
+  private checkActiveRoute() {
+    const currentRoute = this.router.url;
+    
+    this.menuItems.forEach(item => {
+      if (item.children && item.children.length > 0) {
+        // Check if any child route matches current route
+        const hasActiveChild = item.children.some(child => 
+          currentRoute === child.route || currentRoute.startsWith(child.route + '/')
+        );
+        
+        if (hasActiveChild) {
+          item.isExpanded = true;
+        }
+      }
+    });
+  }
+
+  // Check if a menu item has active child
+  hasActiveChild(item: any): boolean {
+    if (!item.children || item.children.length === 0) return false;
+    
+    const currentRoute = this.router.url;
+    return item.children.some(child => 
+      currentRoute === child.route || currentRoute.startsWith(child.route + '/')
+    );
+  }
+
+  toggleSidebar() {
+    this.isCollapsed = !this.isCollapsed;
+    this.updateMainContentMargin();
+  }
+
+  toggleTheme() {
+    this.themeService.toggleTheme();
+  }
+
+  // Toggle children visibility for parent items
+  toggleMenuItem(item: any, event?: Event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    if (item.children && item.children.length > 0) {
+      // Don't collapse if this item has an active child
+      if (item.isExpanded && this.hasActiveChild(item)) {
+        return; // Prevent collapsing when child is active
+      }
+      item.isExpanded = !item.isExpanded;
+    } else if (item.route) {
+      // Navigate to the route
+      this.router.navigate([item.route]);
+    }
+  }
+
+  // Navigate to child route
+  navigateToChild(childRoute: string, event?: Event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    this.router.navigate([childRoute]);
+  }
+
+  testTheme() {
+    console.log('=== THEME DEBUG INFORMATION ===');
+    console.log('Dark mode enabled:', this.themeService.isDarkMode());
+    console.log('Body classes:', document.body.classList);
+    
+    const root = document.documentElement;
+    const variables = [
+      '--bg-primary', 
+      '--bg-secondary', 
+      '--text-primary',
+      '--text-secondary',
+      '--accent-color'
+    ];
+    
+    console.log('CSS Variables:');
+    variables.forEach(varName => {
+      const value = getComputedStyle(root).getPropertyValue(varName).trim();
+      console.log(`  ${varName}: "${value}"`);
+    });
+
+    this.createTestElement();
+  }
+
+  private createTestElement() {
+    const existingTest = document.getElementById('theme-test-element');
+    if (existingTest) {
+      existingTest.remove();
+    }
+
+    const testElement = document.createElement('div');
+    testElement.id = 'theme-test-element';
+    testElement.innerHTML = `
+      <div style="
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+        padding: 20px;
+        border: 3px solid var(--accent-color);
+        border-radius: 10px;
+        z-index: 10000;
+        font-family: Arial, sans-serif;
+        box-shadow: 0 0 20px rgba(0,0,0,0.3);
+        min-width: 300px;
+      ">
+        <h3>Theme Test</h3>
+        <p><strong>Mode:</strong> ${this.themeService.isDarkMode() ? 'Dark' : 'Light'}</p>
+        <p><strong>BG Primary:</strong> <span style="background:var(--bg-primary); padding:2px 5px;">var(--bg-primary)</span></p>
+        <p><strong>BG Secondary:</strong> <span style="background:var(--bg-secondary); padding:2px 5px;">var(--bg-secondary)</span></p>
+        <p><strong>Text Color:</strong> <span style="color:var(--text-primary);">var(--text-primary)</span></p>
+        <button onclick="this.parentElement.remove()" style="margin-top:10px; padding:5px 10px;">Close</button>
+      </div>
+    `;
+    
+    document.body.appendChild(testElement);
+  }
+
+  private updateMainContentMargin() {
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+      if (this.isCollapsed) {
+        mainContent.classList.add('sidebar-collapsed');
+      } else {
+        mainContent.classList.remove('sidebar-collapsed');
+      }
+    }
+  }
+}
+
+
+
+
+
+
+
+<aside class="sidebar" [class.collapsed]="isCollapsed">
+  <div class="sidebar-header">
+    <h2 *ngIf="!isCollapsed">Dashboard</h2>
+    <button class="toggle-btn" (click)="toggleSidebar()">
+      {{ isCollapsed ? '→' : '←' }}
+    </button>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div *ngFor="let item of menuItems" class="nav-item">
+      <a 
+        [routerLink]="item.route" 
+        routerLinkActive="active"
+        [class.active-parent]="hasActiveChild(item)"
+        class="nav-link"
+        [class.has-children]="item.children.length > 0"
+        [class.expanded]="item.isExpanded"
+        (click)="toggleMenuItem(item, $event)">
+        <span class="nav-icon">{{ item.icon }}</span>
+        <span class="nav-text" *ngIf="!isCollapsed">{{ item.name }}</span>
+        <span *ngIf="!isCollapsed && item.children.length > 0" 
+              class="dropdown-arrow"
+              [class.rotated]="item.isExpanded">
+          ▼
+        </span>
+      </a>
+      
+      <!-- Children with slide animation -->
+      <div *ngIf="!isCollapsed && item.children.length > 0" 
+           class="nav-children"
+           [class.show]="item.isExpanded">
+        <a 
+          *ngFor="let child of item.children"
+          [routerLink]="child.route"
+          routerLinkActive="active"
+          class="nav-child"
+          (click)="navigateToChild(child.route, $event)">
+          {{ child.name }}
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="theme-toggle" (click)="toggleTheme()">
+      <span class="theme-icon">{{ themeService.isDarkMode() ? '☀️' : '🌙' }}</span>
+      <span class="theme-text" *ngIf="!isCollapsed">
+        {{ themeService.isDarkMode() ? 'Light Mode' : 'Dark Mode' }}
+      </span>
+    </button>
+    
+    <button class="test-theme-btn" (click)="testTheme()" *ngIf="!isCollapsed">
+      🐛 Test Theme
+    </button>
+  </div>
+</aside>
+
+
+
+
+
+
+
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  width: 250px;
+  background-color: var(--bg-sidebar);
+  color: var(--text-light);
+  transition: all 0.3s ease;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+}
+
+.sidebar.collapsed {
+  width: 70px;
+}
+
+.sidebar-header {
+  padding: 1.5rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sidebar-header h2 {
+  color: var(--text-light);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.toggle-btn {
+  background: none;
+  border: none;
+  color: var(--text-light);
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 4px;
+  transition: background-color 0.3s ease;
+}
+
+.toggle-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 1rem 0;
+  overflow-y: auto;
+}
+
+.nav-item {
+  margin-bottom: 0.5rem;
+  position: relative;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  color: var(--text-light);
+  text-decoration: none;
+  transition: all 0.3s ease;
+  position: relative;
+  cursor: pointer;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.nav-link.active,
+.nav-link.active-parent {
+  background-color: var(--accent-color);
+  color: var(--text-primary);
+}
+
+.nav-link.has-children {
+  cursor: pointer;
+}
+
+.nav-icon {
+  font-size: 1.2rem;
+  margin-right: 0.75rem;
+  min-width: 20px;
+  text-align: center;
+}
+
+.nav-text {
+  flex: 1;
+  font-weight: 500;
+}
+
+.dropdown-arrow {
+  font-size: 0.7rem;
+  transition: transform 0.3s ease;
+  margin-left: 0.5rem;
+}
+
+.dropdown-arrow.rotated {
+  transform: rotate(180deg);
+}
+
+/* Children with slide animation */
+.nav-children {
+  margin-left: 0.5rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.3s ease;
+  opacity: 0;
+}
+
+.nav-children.show {
+  max-height: 200px; /* Adjust based on your content */
+  opacity: 1;
+}
+
+.nav-child {
+  display: block;
+  padding: 0.6rem 1rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: all 0.3s ease;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.nav-child:hover {
+  color: var(--text-light);
+  background-color: rgba(255, 255, 255, 0.05);
+  border-left-color: var(--accent-color);
+}
+
+.nav-child.active {
+  color: var(--text-light);
+  background-color: rgba(255, 215, 0, 0.2);
+  border-left-color: var(--accent-color);
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  padding: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: var(--text-light);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.theme-icon {
+  font-size: 1.2rem;
+  margin-right: 0.75rem;
+}
+
+.test-theme-btn {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0.75rem;
+  background: rgba(255, 0, 0, 0.1);
+  border: 1px solid rgba(255, 0, 0, 0.3);
+  color: #ff4444;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.test-theme-btn:hover {
+  background: rgba(255, 0, 0, 0.2);
+}
+
+/* Active state for parent when child is active */
+.nav-item:has(.nav-child.active) .nav-link {
+  background-color: rgba(255, 215, 0, 0.3);
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+  
+  .sidebar.collapsed {
+    transform: translateX(0);
+    width: 100%;
+  }
+}
