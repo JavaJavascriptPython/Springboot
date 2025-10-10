@@ -1,0 +1,318 @@
+debug-theme
+
+import { Component, OnInit } from '@angular/core';
+
+@Component({
+  selector: 'app-debug-theme',
+  template: `
+    <div class="debug-panel">
+      <h3>CSS Variables Debug</h3>
+      <div class="variable-list">
+        <div *ngFor="let variable of cssVariables" class="variable-item">
+          <span class="var-name">{{variable.name}}:</span>
+          <span class="var-value" [style.background]="variable.value">{{variable.value}}</span>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .debug-panel {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: white;
+      border: 2px solid red;
+      padding: 10px;
+      z-index: 9999;
+      max-width: 300px;
+    }
+    .variable-item {
+      margin: 5px 0;
+      display: flex;
+      justify-content: space-between;
+    }
+    .var-value {
+      padding: 2px 5px;
+      border: 1px solid #ccc;
+    }
+  `]
+})
+export class DebugThemeComponent implements OnInit {
+  cssVariables = [
+    { name: '--bg-primary', value: '' },
+    { name: '--bg-secondary', value: '' },
+    { name: '--bg-sidebar', value: '' },
+    { name: '--text-primary', value: '' },
+    { name: '--accent-color', value: '' }
+  ];
+
+  ngOnInit() {
+    this.checkCssVariables();
+  }
+
+  checkCssVariables() {
+    const root = document.documentElement;
+    
+    this.cssVariables.forEach(variable => {
+      const value = getComputedStyle(root).getPropertyValue(variable.name).trim();
+      variable.value = value || 'NOT SET';
+    });
+  }
+}
+
+
+
+
+
+
+
+
+// theme.service.ts
+import { Injectable } from '@angular/core';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ThemeService {
+  private isDarkTheme = false;
+
+  constructor() {
+    this.loadTheme();
+  }
+
+  toggleTheme() {
+    this.isDarkTheme = !this.isDarkTheme;
+    this.applyTheme();
+    this.saveTheme();
+  }
+
+  isDarkMode(): boolean {
+    return this.isDarkTheme;
+  }
+
+  private loadTheme() {
+    const savedTheme = localStorage.getItem('theme');
+    this.isDarkTheme = savedTheme === 'dark';
+    this.applyTheme();
+  }
+
+  private applyTheme() {
+    const body = document.body;
+    
+    if (this.isDarkTheme) {
+      body.classList.add('dark-theme');
+      body.classList.remove('light-theme');
+    } else {
+      body.classList.add('light-theme');
+      body.classList.remove('dark-theme');
+    }
+  }
+
+  private saveTheme() {
+    localStorage.setItem('theme', this.isDarkTheme ? 'dark' : 'light');
+  }
+}
+
+
+
+
+
+/* styles.css */
+
+/* Light Theme (Default) */
+:root, .light-theme {
+  --bg-primary: #f8f9fa;
+  --bg-secondary: #ffffff;
+  --bg-sidebar: #2c3e50;
+  --text-primary: #2c3e50;
+  --text-secondary: #6c757d;
+  --text-light: #ffffff;
+  --accent-color: #ffd700;
+  --border-color: #e9ecef;
+  --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --hover-color: #f1f3f4;
+}
+
+/* Dark Theme */
+.dark-theme {
+  --bg-primary: #1a1a1a;
+  --bg-secondary: #2d2d2d;
+  --bg-sidebar: #1e1e1e;
+  --text-primary: #ffffff;
+  --text-secondary: #b0b0b0;
+  --text-light: #ffffff;
+  --accent-color: #ffd700;
+  --border-color: #404040;
+  --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  --hover-color: #3d3d3d;
+}
+
+/* Base Styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: all 0.3s ease;
+  line-height: 1.6;
+}
+
+/* Ensure all elements inherit theme variables */
+.app-container,
+.dashboard,
+.sidebar,
+.tps-graph-container,
+.tps-table-container,
+.server-response-container {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+/* Force theme application test */
+.theme-test {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  padding: 10px;
+  margin: 10px;
+  border: 2px solid var(--accent-color);
+}
+
+
+
+
+
+sidebar.ts
+
+
+import { Component } from '@angular/core';
+import { ThemeService } from '../theme.service';
+
+@Component({
+  selector: 'app-sidebar',
+  templateUrl: './sidebar.component.html',
+  styleUrls: ['./sidebar.component.css']
+})
+export class SidebarComponent {
+  isCollapsed = false;
+
+  constructor(public themeService: ThemeService) {}
+
+  toggleSidebar() {
+    this.isCollapsed = !this.isCollapsed;
+    this.updateMainContentMargin();
+  }
+
+  toggleTheme() {
+    this.themeService.toggleTheme();
+  }
+
+  private updateMainContentMargin() {
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+      if (this.isCollapsed) {
+        mainContent.classList.add('sidebar-collapsed');
+      } else {
+        mainContent.classList.remove('sidebar-collapsed');
+      }
+    }
+  }
+}
+
+
+
+
+
+html
+
+
+<div class="sidebar-footer">
+  <button class="theme-toggle" (click)="toggleTheme()">
+    <span class="theme-icon">{{ themeService.isDarkMode() ? '☀️' : '🌙' }}</span>
+    <span class="theme-text" *ngIf="!isCollapsed">
+      {{ themeService.isDarkMode() ? 'Light Mode' : 'Dark Mode' }}
+    </span>
+  </button>
+  
+  <!-- Theme Test Button -->
+  <button class="theme-test-btn" (click)="testTheme()" *ngIf="!isCollapsed">
+    Test Theme
+  </button>
+</div>
+
+
+
+
+testTheme() {
+  console.log('Current theme variables:');
+  const root = document.documentElement;
+  const variables = ['--bg-primary', '--bg-secondary', '--text-primary'];
+  
+  variables.forEach(varName => {
+    const value = getComputedStyle(root).getPropertyValue(varName).trim();
+    console.log(`${varName}: ${value}`);
+  });
+}
+
+
+
+
+
+
+
+.app-container {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--bg-primary);
+  transition: all 0.3s ease;
+}
+
+.main-content {
+  flex: 1;
+  margin-left: 250px;
+  transition: margin-left 0.3s ease;
+  background-color: var(--bg-primary);
+  min-height: 100vh;
+}
+
+.main-content.sidebar-collapsed {
+  margin-left: 70px;
+}
+
+/* Theme test element */
+.theme-test-element {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  padding: 10px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 2px solid var(--accent-color);
+  z-index: 10000;
+  font-size: 12px;
+}
+
+
+
+
+
+
+
+
+<div class="theme-test-element">
+  Theme Test: {{ themeService.isDarkMode() ? 'Dark' : 'Light' }}
+</div>
+
+
+
+// Check current theme
+console.log('Dark theme:', document.body.classList.contains('dark-theme'));
+
+// Check CSS variables
+const root = document.documentElement;
+console.log('BG Primary:', getComputedStyle(root).getPropertyValue('--bg-primary'));
+console.log('Text Primary:', getComputedStyle(root).getPropertyValue('--text-primary'));
