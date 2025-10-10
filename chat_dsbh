@@ -1,0 +1,182 @@
+pace-dashboard (Angular 6)
+
+This document contains a ready-to-copy Angular 6 project file tree. Create an Angular 6 project (e.g. with @angular/cli compatible with v6) and replace/add the files below.
+
+--- FILE: package.json --- { "name": "pace-dashboard", "version": "1.0.0", "license": "MIT", "scripts": { "start": "ng serve --open", "build": "ng build" }, "dependencies": { "@angular/animations": "6.1.10", "@angular/common": "6.1.10", "@angular/compiler": "6.1.10", "@angular/core": "6.1.10", "@angular/forms": "6.1.10", "@angular/platform-browser": "6.1.10", "@angular/platform-browser-dynamic": "6.1.10", "@angular/router": "6.1.10", "core-js": "^2.5.4", "rxjs": "^6.3.3", "zone.js": "^0.8.26" }, "devDependencies": { "@angular/cli": "6.2.9", "@angular/compiler-cli": "6.1.10", "typescript": "~2.9.2" } }
+
+--- FILE: angular.json --- { "$schema": "./node_modules/@angular/cli/lib/config/schema.json", "projects": { "pace-dashboard": { "projectType": "application", "root": "src", "architect": { "build": {"options": {"outputPath": "dist"}} } } } }
+
+--- FILE: src/index.html --- <!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pace Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- ECharts (no ngxecharts) -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>--- FILE: src/styles.css --- /* Global styles and theme variables / :root{ --bg: #f5f7fb; --panel: #ffffff; --muted: #8b9096; --accent: #f2d680; / dull yellow / --text: #1f2933; --sidebar-bg: #1f2933; / dark grey/black for light theme sidebar */ }
+
+body{font-family: 'Segoe UI', Roboto, Arial, sans-serif; margin:0; background:var(--bg); color:var(--text);} .app-shell{display:flex; min-height:100vh;}
+
+/* Sidebar */ .sidebar{width:260px; background:var(--sidebar-bg); color:#fff; transition:width .25s ease, transform .25s ease; position:sticky; top:0; height:100vh; overflow:auto} .sidebar.collapsed{width:72px} .sidebar .brand{display:flex; align-items:center; gap:12px; padding:18px} .sidebar .brand .logo{width:40px; height:40px; border-radius:8px; background:linear-gradient(135deg,#6fb1ff, #4aa3f0)} .sidebar .menu{padding:12px} .sidebar .menu a{display:flex; align-items:center; gap:12px; padding:10px; color:inherit; text-decoration:none; border-radius:8px; transition:background .15s ease} .sidebar .menu a:hover{background:rgba(255,255,255,0.04)} .sidebar .menu .child{padding-left:36px; font-size:13px} .sidebar .bottom{margin-top:20px; padding:12px} .theme-toggle{display:flex; align-items:center; gap:8px} .collapse-btn{cursor:pointer; padding:8px}
+
+/* Main content */ .main{flex:1; padding:22px} .header{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px} .clock{display:flex; align-items:center; gap:12px} .clock .date{font-size:12px; color:var(--muted)} .clock .time{font-size:20px; font-weight:600} .greeting{font-size:16px; color:var(--muted)}
+
+/* Dashboard grid */ .grid{display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:16px} .card{background:var(--panel); padding:14px; border-radius:12px; box-shadow: 0 6px 18px rgba(31,41,51,0.06); transition:transform .15s ease, box-shadow .15s ease} .card:hover{transform:translateY(-4px); box-shadow: 0 12px 30px rgba(31,41,51,0.08)} .card .title{font-size:13px; color:var(--muted)} .card .value{font-size:22px; font-weight:700}
+
+.charts{display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-top:16px} .chart-box{height:300px; background:var(--panel); border-radius:12px; padding:12px}
+
+/* Server response grid 5x3 */ .server-grid{display:grid; grid-template-columns: repeat(5,1fr); grid-auto-rows:80px; gap:12px}
+
+/* Table */ .table{width:100%; border-collapse:collapse} .table th{font-size:12px; text-align:left; color:var(--muted); padding:8px} .table td{padding:8px; background:var(--panel)}
+
+/* Small screens */ @media (max-width:800px){ .sidebar{position:fixed; z-index:50; transform:translateX(-100%)} .sidebar.show{transform:translateX(0)} }
+
+/* Dark theme overrides */ body.dark{--bg:#0b1220; --panel:#0f1720; --muted:#9aa4b2; --accent:#b8911b; --text:#e6eef9; --sidebar-bg:#071029}
+
+/* smooth transitions */ *{transition: background .15s ease, color .15s ease}
+
+--- FILE: src/main.ts --- import { enableProdMode } from '@angular/core'; import { platformBrowserDynamic } from '@angular/platform-browser-dynamic'; import { AppModule } from './app/app.module';
+
+platformBrowserDynamic().bootstrapModule(AppModule) .catch(err => console.error(err));
+
+--- FILE: src/polyfills.ts --- import 'core-js/es6/symbol'; import 'core-js/es6/object'; import 'core-js/es6/function'; import 'core-js/es6/parse-int'; import 'core-js/es6/parse-float'; import 'core-js/es6/number'; import 'core-js/es6/math'; import 'core-js/es6/string'; import 'core-js/es6/date'; import 'core-js/es6/array'; import 'core-js/es6/regexp'; import 'core-js/es6/map'; import 'core-js/es6/set';
+
+--- FILE: src/app/app.module.ts --- import { NgModule } from '@angular/core'; import { BrowserModule } from '@angular/platform-browser'; import { FormsModule } from '@angular/forms'; import { RouterModule } from '@angular/router'; import { AppComponent } from './app.component'; import { DashboardComponent } from './dashboard/dashboard.component'; import { SidebarComponent } from './sidebar/sidebar.component'; import { TpsParentComponent } from './tps/tps-parent.component'; import { TpsGraphComponent } from './tps/tps-graph.component'; import { TpsTableComponent } from './tps/tps-table.component'; import { ServerResponseComponent } from './server-response/server-response.component';
+
+@NgModule({ declarations: [AppComponent, DashboardComponent, SidebarComponent, TpsParentComponent, TpsGraphComponent, TpsTableComponent, ServerResponseComponent], imports: [BrowserModule, FormsModule, RouterModule.forRoot([ { path: '', redirectTo: 'dashboard', pathMatch: 'full' }, { path: 'dashboard', component: DashboardComponent }, { path: 'tps/graph', component: TpsGraphComponent }, { path: 'tps/table', component: TpsTableComponent }, { path: 'server-response', component: ServerResponseComponent } ])], providers: [], bootstrap: [AppComponent] }) export class AppModule { }
+
+--- FILE: src/app/app.component.ts --- import { Component, HostBinding } from '@angular/core';
+
+@Component({ selector: 'app-root', templateUrl: './app.component.html', styleUrls: ['./app.component.css'] }) export class AppComponent { @HostBinding('class.dark') darkMode = false;
+
+onThemeChange(isDark:boolean){ this.darkMode = isDark; // also add to body to affect global styles loaded from index if(isDark) document.body.classList.add('dark'); else document.body.classList.remove('dark'); } }
+
+--- FILE: src/app/app.component.html ---
+
+<div class="app-shell">
+  <app-sidebar (themeChange)="onThemeChange($event)"></app-sidebar>
+  <div class="main">
+    <router-outlet></router-outlet>
+  </div>
+</div>--- FILE: src/app/app.component.css --- /* optional local styles */
+
+--- FILE: src/app/sidebar/sidebar.component.ts --- import { Component, EventEmitter, Output } from '@angular/core'; import { Router } from '@angular/router';
+
+@Component({ selector: 'app-sidebar', templateUrl: './sidebar.component.html', styleUrls: ['./sidebar.component.css'] }) export class SidebarComponent{ collapsed = false; showMobile = false; darkMode = false; @Output() themeChange = new EventEmitter<boolean>();
+
+menu = [ {label:'Dashboard', route:'/dashboard'}, {label:'TPS', route:null, children:[{label:'Graph', route:'/tps/graph'}, {label:'Table', route:'/tps/table'}]}, {label:'Server Response', route:'/server-response'} ];
+
+constructor(private router:Router){}
+
+toggle(){ this.collapsed = !this.collapsed } toggleMobile(){ this.showMobile = !this.showMobile } go(r){ if(!r) return; this.router.navigate([r]); this.showMobile=false } onThemeToggle(){ this.darkMode = !this.darkMode; this.themeChange.emit(this.darkMode); } }
+
+--- FILE: src/app/sidebar/sidebar.component.html ---
+
+<div class="sidebar" [class.collapsed]="collapsed" [class.show]="showMobile">
+  <div class="brand">
+    <div class="logo"></div>
+    <div *ngIf="!collapsed"> <strong>Pace</strong><div style="font-size:12px;color:rgba(255,255,255,0.7)">Dashboard</div></div>
+    <div style="margin-left:auto; display:flex; gap:8px">
+      <button class="collapse-btn" (click)="toggle()">{{collapsed? '»':'«'}}</button>
+    </div>
+  </div>
+  <div class="menu">
+    <a *ngFor="let m of menu" (click)="m.children ? null : go(m.route)" [class.has-children]="m.children">
+      <span>{{m.label}}</span>
+    </a>
+    <div *ngFor="let m of menu">
+      <div *ngIf="m.children">
+        <div class="child" *ngFor="let c of m.children">
+          <a class="child" (click)="go(c.route)">{{c.label}}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="theme-toggle">
+      <label style="font-size:13px">Dark</label>
+      <input type="checkbox" (change)="onThemeToggle()">
+    </div>
+  </div>
+</div>--- FILE: src/app/sidebar/sidebar.component.css --- /* use defaults from global styles but keep component spacing */ .sidebar .menu a{display:block} .sidebar .child a{color:inherit}
+
+--- FILE: src/app/dashboard/dashboard.component.ts --- import { Component, OnInit } from '@angular/core';
+
+@Component({ selector: 'app-dashboard', templateUrl: './dashboard.component.html', styleUrls: ['./dashboard.component.css'] }) export class DashboardComponent implements OnInit{ cards = []; now = new Date(); greeting = '';
+
+ngOnInit(){ // dummy cards for(let i=1;i<=12;i++) this.cards.push({title:'Metric '+i, value: Math.floor(Math.random()*10000)}); this.updateTime(); setInterval(()=> this.updateTime(),1000); }
+
+updateTime(){ this.now = new Date(); const h = this.now.getHours(); this.greeting = h<12? 'Good morning' : (h<18? 'Good afternoon' : 'Good evening'); } }
+
+--- FILE: src/app/dashboard/dashboard.component.html ---
+
+<div class="header">
+  <div class="clock">
+    <div>
+      <div class="time">{{now | date:'hh:mm a'}}</div>
+      <div class="date">{{now | date:'EEEE, MMM d, y'}}</div>
+    </div>
+  </div>
+  <div class="greeting">{{greeting}}</div>
+</div><div class="grid">
+  <div class="card" *ngFor="let c of cards">
+    <div class="title">{{c.title}}</div>
+    <div class="value">{{c.value}}</div>
+  </div>
+</div><div class="charts">
+  <div class="chart-box card">
+    <div style="height:100%" id="chart1"></div>
+  </div>
+  <div class="chart-box card">
+    <div style="height:100%" id="chart2"></div>
+  </div>
+</div>--- FILE: src/app/dashboard/dashboard.component.css --- /* local adjustments */ .chart-box{padding:8px}
+
+--- FILE: src/app/tps/tps-parent.component.ts --- import { Component } from '@angular/core';
+
+@Component({ selector: 'app-tps-parent', template: <ng-content></ng-content> }) export class TpsParentComponent{}
+
+--- FILE: src/app/tps/tps-graph.component.ts --- import { Component, AfterViewInit } from '@angular/core';
+
+@Component({ selector: 'app-tps-graph', template: <div class="card"> <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center"> <label>Start</label> <input type="date" [(ngModel)]="start"> <label>End</label> <input type="date" [(ngModel)]="end"> <button (click)="draw()">Draw</button> </div> <div style="height:420px" id="tpsChart"></div> </div> }) export class TpsGraphComponent implements AfterViewInit{ start: string; end: string; chart:any; ngAfterViewInit(){ this.initChart(); } initChart(){ setTimeout(()=>{ const el = document.getElementById('tpsChart'); if((window as any).echarts && el){ this.chart = (window as any).echarts.init(el); this.chart.setOption({ title:{text:'TPS over time', left:'center'}, tooltip:{}, xAxis: {type:'category', data: ['00:00','01:00','02:00','03:00','04:00','05:00']}, yAxis: {type:'value'}, series:[{type:'line', data:[120,200,150,80,70,110], smooth:true}] }); } },50); } draw(){ // simple demo - normally you'd fetch data based on dates if(this.chart) this.chart.setOption({series:[{data: Array.from({length:6}, ()=>Math.floor(Math.random()*300))}]}); } }
+
+--- FILE: src/app/tps/tps-table.component.ts --- import { Component } from '@angular/core';
+
+@Component({ selector: 'app-tps-table', template: <div class="card"> <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center"> <label>Start</label> <input type="date" [(ngModel)]="start"> <label>End</label> <input type="date" [(ngModel)]="end"> <button (click)="load()">Load</button> </div> <table class="table"> <thead><tr><th>Time</th><th>TPS</th><th>Success</th><th>Failure</th></tr></thead> <tbody> <tr *ngFor="let r of rows"> <td>{{r.time}}</td> <td>{{r.tps}}</td> <td>{{r.s}}</td> <td>{{r.f}}</td> </tr> </tbody> </table> </div> }) export class TpsTableComponent{ start:string; end:string; rows = []; load(){ this.rows = []; for(let i=0;i<12;i++) this.rows.push({time: i+':00', tps: Math.floor(Math.random()*300), s: Math.floor(Math.random()*280), f: Math.floor(Math.random()*20)}); } }
+
+--- FILE: src/app/server-response/server-response.component.ts --- import { Component } from '@angular/core';
+
+@Component({ selector: 'app-server-response', template: <div class="card"> <h3>Server Response Grid</h3> <div class="server-grid"> <div class="card" *ngFor="let c of cells">{{c.title}}<div style="font-weight:700; font-size:18px">{{c.value}}</div></div> </div> </div> }) export class ServerResponseComponent{ cells = []; constructor(){ for(let i=1;i<=15;i++) this.cells.push({title:'S'+i, value: Math.floor(Math.random()*1000)}) } }
+
+--- README --- Instructions:
+
+1. Create a new Angular 6 project or use an existing Angular CLI v6 setup.
+
+
+2. Replace/add the files under src/ and package.json listed above.
+
+
+3. Run npm install then npm start.
+
+
+
+Notes & Tips:
+
+Charts use ECharts via CDN in index.html — this avoids ngxecharts.
+
+All styles are pure CSS in src/styles.css. Theme switching toggles body.dark and applies CSS variables.
+
+Sidebar collapses and is responsive. For small screens it hides and can be toggled by adding a button in header (you can add one later).
+
+This is intentionally minimal and easy to extend. Add services to fetch real data and replace the random data in components.
+
+
+Enjoy — change colors in :root or body.dark to tune themes further.
+
