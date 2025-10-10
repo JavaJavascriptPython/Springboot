@@ -1,0 +1,1740 @@
+appmodule.ts
+
+
+import { BrowserModule } from '@angular/platform-browser';
+import { NgModule } from '@angular/core';
+import { RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+
+import { AppComponent } from './app.component';
+import { DashboardComponent } from './dashboard/dashboard.component';
+import { SidebarComponent } from './sidebar/sidebar.component';
+import { TpsGraphComponent } from './tps-graph/tps-graph.component';
+import { TpsTableComponent } from './tps-table/tps-table.component';
+import { ServerResponseComponent } from './server-response/server-response.component';
+
+@NgModule({
+  declarations: [
+    AppComponent,
+    DashboardComponent,
+    SidebarComponent,
+    TpsGraphComponent,
+    TpsTableComponent,
+    ServerResponseComponent
+  ],
+  imports: [
+    BrowserModule,
+    FormsModule,
+    RouterModule.forRoot([
+      { path: 'dashboard', component: DashboardComponent },
+      { path: 'tps/graph', component: TpsGraphComponent },
+      { path: 'tps/table', component: TpsTableComponent },
+      { path: 'server-response', component: ServerResponseComponent },
+      { path: '', redirectTo: '/dashboard', pathMatch: 'full' }
+    ])
+  ],
+  providers: [],
+  bootstrap: [AppComponent]
+})
+export class AppModule { }
+
+
+
+
+
+
+
+
+appcomonent.ts
+
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-root',
+  templateUrl: './app.component.html',
+  styleUrls: ['./app.component.css']
+})
+export class AppComponent {
+  title = 'Data Dashboard';
+}
+
+
+
+
+
+appcomp.html
+
+<div class="app-container">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+</div>
+
+
+
+
+appconp.css
+
+.app-container {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--bg-primary);
+  transition: all 0.3s ease;
+}
+
+.main-content {
+  flex: 1;
+  margin-left: 250px;
+  transition: margin-left 0.3s ease;
+}
+
+.main-content.sidebar-collapsed {
+  margin-left: 70px;
+}
+
+/* CSS Variables for Themes */
+:root {
+  /* Light Theme */
+  --bg-primary: #f8f9fa;
+  --bg-secondary: #ffffff;
+  --bg-sidebar: #2c3e50;
+  --text-primary: #2c3e50;
+  --text-secondary: #6c757d;
+  --text-light: #ffffff;
+  --accent-color: #ffd700;
+  --border-color: #e9ecef;
+  --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --hover-color: #f1f3f4;
+}
+
+[data-theme="dark"] {
+  --bg-primary: #1a1a1a;
+  --bg-secondary: #2d2d2d;
+  --bg-sidebar: #1e1e1e;
+  --text-primary: #ffffff;
+  --text-secondary: #b0b0b0;
+  --text-light: #ffffff;
+  --accent-color: #ffd700;
+  --border-color: #404040;
+  --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  --hover-color: #3d3d3d;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: all 0.3s ease;
+}
+
+
+
+
+
+
+sidebar comp.ts
+
+import { Component, OnInit } from '@angular/core';
+
+@Component({
+  selector: 'app-sidebar',
+  templateUrl: './sidebar.component.html',
+  styleUrls: ['./sidebar.component.css']
+})
+export class SidebarComponent implements OnInit {
+  isCollapsed = false;
+  isDarkTheme = false;
+
+  menuItems = [
+    {
+      name: 'Dashboard',
+      icon: '📊',
+      route: '/dashboard',
+      children: []
+    },
+    {
+      name: 'TPS',
+      icon: '⚡',
+      route: null,
+      children: [
+        { name: 'TPS Graph', route: '/tps/graph' },
+        { name: 'TPS Table', route: '/tps/table' }
+      ]
+    },
+    {
+      name: 'Server Response',
+      icon: '🖥️',
+      route: '/server-response',
+      children: []
+    }
+  ];
+
+  ngOnInit() {
+    // Load theme preference from localStorage
+    const savedTheme = localStorage.getItem('theme');
+    this.isDarkTheme = savedTheme === 'dark';
+    this.applyTheme();
+  }
+
+  toggleSidebar() {
+    this.isCollapsed = !this.isCollapsed;
+    // Update main content margin
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+      if (this.isCollapsed) {
+        mainContent.classList.add('sidebar-collapsed');
+      } else {
+        mainContent.classList.remove('sidebar-collapsed');
+      }
+    }
+  }
+
+  toggleTheme() {
+    this.isDarkTheme = !this.isDarkTheme;
+    this.applyTheme();
+    localStorage.setItem('theme', this.isDarkTheme ? 'dark' : 'light');
+  }
+
+  private applyTheme() {
+    if (this.isDarkTheme) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  }
+}
+
+
+
+
+
+sidebar comp.html
+
+
+<aside class="sidebar" [class.collapsed]="isCollapsed">
+  <div class="sidebar-header">
+    <h2 *ngIf="!isCollapsed">Dashboard</h2>
+    <button class="toggle-btn" (click)="toggleSidebar()">
+      {{ isCollapsed ? '→' : '←' }}
+    </button>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div *ngFor="let item of menuItems" class="nav-item">
+      <a 
+        [routerLink]="item.route" 
+        routerLinkActive="active"
+        class="nav-link"
+        [class.has-children]="item.children.length > 0">
+        <span class="nav-icon">{{ item.icon }}</span>
+        <span class="nav-text" *ngIf="!isCollapsed">{{ item.name }}</span>
+        <span *ngIf="!isCollapsed && item.children.length > 0" class="dropdown-arrow">▼</span>
+      </a>
+      
+      <div *ngIf="!isCollapsed && item.children.length > 0" class="nav-children">
+        <a 
+          *ngFor="let child of item.children"
+          [routerLink]="child.route"
+          routerLinkActive="active"
+          class="nav-child">
+          {{ child.name }}
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="theme-toggle" (click)="toggleTheme()">
+      <span class="theme-icon">{{ isDarkTheme ? '☀️' : '🌙' }}</span>
+      <span class="theme-text" *ngIf="!isCollapsed">
+        {{ isDarkTheme ? 'Light Mode' : 'Dark Mode' }}
+      </span>
+    </button>
+  </div>
+</aside>
+
+
+
+
+sidebar.css
+
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  width: 250px;
+  background-color: var(--bg-sidebar);
+  color: var(--text-light);
+  transition: all 0.3s ease;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+}
+
+.sidebar.collapsed {
+  width: 70px;
+}
+
+.sidebar-header {
+  padding: 1.5rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sidebar-header h2 {
+  color: var(--text-light);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.toggle-btn {
+  background: none;
+  border: none;
+  color: var(--text-light);
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 4px;
+  transition: background-color 0.3s ease;
+}
+
+.toggle-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 1rem 0;
+  overflow-y: auto;
+}
+
+.nav-item {
+  margin-bottom: 0.5rem;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  color: var(--text-light);
+  text-decoration: none;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.nav-link.active {
+  background-color: var(--accent-color);
+  color: var(--text-primary);
+}
+
+.nav-icon {
+  font-size: 1.2rem;
+  margin-right: 0.75rem;
+  min-width: 20px;
+}
+
+.nav-text {
+  flex: 1;
+  font-weight: 500;
+}
+
+.dropdown-arrow {
+  font-size: 0.8rem;
+  transition: transform 0.3s ease;
+}
+
+.nav-children {
+  margin-left: 2rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.nav-child {
+  display: block;
+  padding: 0.5rem 1rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: all 0.3s ease;
+}
+
+.nav-child:hover,
+.nav-child.active {
+  color: var(--text-light);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.sidebar-footer {
+  padding: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: var(--text-light);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.theme-icon {
+  font-size: 1.2rem;
+  margin-right: 0.75rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+  
+  .sidebar.collapsed {
+    transform: translateX(0);
+    width: 100%;
+  }
+}
+
+
+
+
+
+
+dashboard.ts
+
+
+import { Component, OnInit, OnDestroy } from '@angular/core';
+
+@Component({
+  selector: 'app-dashboard',
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.css']
+})
+export class DashboardComponent implements OnInit, OnDestroy {
+  currentTime: string = '';
+  currentDate: string = '';
+  greeting: string = '';
+  private timeInterval: any;
+
+  dataCards = [
+    { title: 'Total Users', value: '12,456', change: '+12%', icon: '👥' },
+    { title: 'Revenue', value: '$45,678', change: '+8%', icon: '💰' },
+    { title: 'Transactions', value: '8,923', change: '+15%', icon: '💳' },
+    { title: 'Server Load', value: '68%', change: '-5%', icon: '⚡' }
+  ];
+
+  ngOnInit() {
+    this.updateTime();
+    this.timeInterval = setInterval(() => {
+      this.updateTime();
+    }, 1000);
+  }
+
+  ngOnDestroy() {
+    if (this.timeInterval) {
+      clearInterval(this.timeInterval);
+    }
+  }
+
+  private updateTime() {
+    const now = new Date();
+    
+    // Time
+    const timeOptions: Intl.DateTimeFormatOptions = { 
+      hour12: true, 
+      hour: '2-digit', 
+      minute: '2-digit',
+      second: '2-digit'
+    };
+    this.currentTime = now.toLocaleTimeString('en-US', timeOptions);
+    
+    // Date
+    const dateOptions: Intl.DateTimeFormatOptions = { 
+      weekday: 'long', 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    };
+    this.currentDate = now.toLocaleDateString('en-US', dateOptions);
+    
+    // Greeting
+    const hour = now.getHours();
+    if (hour < 12) {
+      this.greeting = 'Good Morning';
+    } else if (hour < 18) {
+      this.greeting = 'Good Afternoon';
+    } else {
+      this.greeting = 'Good Evening';
+    }
+  }
+}
+
+
+
+
+dash board.html
+
+<div class="dashboard">
+  <header class="dashboard-header">
+    <div class="clock-section">
+      <div class="date">{{ currentDate }}</div>
+      <div class="time">{{ currentTime }}</div>
+    </div>
+    <div class="greeting">
+      <h1>{{ greeting }}</h1>
+    </div>
+  </header>
+
+  <div class="data-cards-grid">
+    <div *ngFor="let card of dataCards" class="data-card">
+      <div class="card-icon">{{ card.icon }}</div>
+      <div class="card-content">
+        <h3 class="card-title">{{ card.title }}</h3>
+        <div class="card-value">{{ card.value }}</div>
+        <div class="card-change" [class.positive]="card.change.startsWith('+')" 
+                               [class.negative]="card.change.startsWith('-')">
+          {{ card.change }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts-section">
+    <div class="chart-container">
+      <div class="chart-header">
+        <h3>Performance Overview</h3>
+      </div>
+      <div class="chart-placeholder">
+        <div class="chart-dummy">
+          <div class="chart-bars">
+            <div *ngFor="let bar of [65, 45, 75, 35, 85, 55, 65]; let i = index" 
+                 class="chart-bar" [style.height.%]="bar">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-header">
+        <h3>Response Times</h3>
+      </div>
+      <div class="chart-placeholder">
+        <div class="chart-dummy line-chart">
+          <svg width="100%" height="100%" viewBox="0 0 300 150">
+            <path d="M0,120 L50,80 L100,100 L150,60 L200,90 L250,40 L300,70" 
+                  stroke="var(--accent-color)" 
+                  stroke-width="3" 
+                  fill="none" 
+                  stroke-linecap="round" 
+                  stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+dashboard.css
+
+
+
+.dashboard {
+  padding: 2rem;
+  min-height: 100vh;
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.clock-section {
+  text-align: left;
+}
+
+.date {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.time {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: 'Courier New', monospace;
+}
+
+.greeting h1 {
+  font-size: 2rem;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.data-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.data-card {
+  background: var(--bg-secondary);
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  align-items: center;
+  transition: all 0.3s ease;
+  border: 1px solid var(--border-color);
+}
+
+.data-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.card-icon {
+  font-size: 2.5rem;
+  margin-right: 1rem;
+}
+
+.card-content {
+  flex: 1;
+}
+
+.card-title {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.card-value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.card-change {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.card-change.positive {
+  color: #10b981;
+}
+
+.card-change.negative {
+  color: #ef4444;
+}
+
+.charts-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 2rem;
+}
+
+.chart-container {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.chart-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.chart-header h3 {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.chart-placeholder {
+  padding: 2rem;
+  height: 300px;
+}
+
+.chart-dummy {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  padding: 1rem;
+}
+
+.chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 100%;
+  width: 100%;
+}
+
+.chart-bar {
+  flex: 1;
+  background: linear-gradient(to top, var(--accent-color), #ffed4a);
+  border-radius: 4px 4px 0 0;
+  min-height: 20px;
+  transition: all 0.3s ease;
+}
+
+.chart-bar:hover {
+  opacity: 0.8;
+}
+
+.line-chart {
+  align-items: center;
+  padding: 0;
+}
+
+.line-chart svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .dashboard {
+    padding: 1rem;
+  }
+  
+  .dashboard-header {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .charts-section {
+    grid-template-columns: 1fr;
+  }
+  
+  .data-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+
+
+
+
+tpsgeaph.ts
+
+import { Component, OnInit } from '@angular/core';
+
+@Component({
+  selector: 'app-tps-graph',
+  templateUrl: './tps-graph.component.html',
+  styleUrls: ['./tps-graph.component.css']
+})
+export class TpsGraphComponent implements OnInit {
+  startDate: string;
+  endDate: string;
+
+  ngOnInit() {
+    // Set default date range (last 7 days)
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - 7);
+    
+    this.startDate = this.formatDate(start);
+    this.endDate = this.formatDate(end);
+  }
+
+  private formatDate(date: Date): string {
+    return date.toISOString().split('T')[0];
+  }
+
+  onDateRangeChange() {
+    console.log('Date range changed:', this.startDate, this.endDate);
+    // Here you would typically fetch new data based on the date range
+  }
+
+  generateChartData() {
+    // Mock data generation - in real app, this would come from API
+    const data = [];
+    for (let i = 0; i < 24; i++) {
+      data.push({
+        hour: i,
+        tps: Math.floor(Math.random() * 1000) + 500
+      });
+    }
+    return data;
+  }
+}
+
+
+
+tpsgraph.html
+
+
+<div class="tps-graph-container">
+  <header class="page-header">
+    <h1>TPS Graph</h1>
+    <p>Transactions Per Second visualization</p>
+  </header>
+
+  <div class="controls-section">
+    <div class="date-controls">
+      <div class="control-group">
+        <label for="startDate">Start Date</label>
+        <input type="date" id="startDate" [(ngModel)]="startDate" (change)="onDateRangeChange()">
+      </div>
+      <div class="control-group">
+        <label for="endDate">End Date</label>
+        <input type="date" id="endDate" [(ngModel)]="endDate" (change)="onDateRangeChange()">
+      </div>
+      <button class="apply-btn" (click)="onDateRangeChange()">Apply</button>
+    </div>
+  </div>
+
+  <div class="chart-section">
+    <div class="graph-container">
+      <div class="graph-header">
+        <h3>TPS Overview</h3>
+        <div class="graph-stats">
+          <div class="stat">
+            <span class="stat-label">Peak TPS</span>
+            <span class="stat-value">1,234</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Average TPS</span>
+            <span class="stat-value">856</span>
+          </div>
+        </div>
+      </div>
+      <div class="graph-placeholder">
+        <div class="custom-graph">
+          <div class="graph-y-axis">
+            <span>1.4k</span>
+            <span>1.0k</span>
+            <span>600</span>
+            <span>200</span>
+            <span>0</span>
+          </div>
+          <div class="graph-content">
+            <div class="graph-bars">
+              <div *ngFor="let item of generateChartData(); let i = index" 
+                   class="graph-bar" 
+                   [style.height.%]="(item.tps / 1400) * 100"
+                   [style.background]="getBarColor(item.tps)">
+                <div class="bar-value">{{ item.tps }}</div>
+              </div>
+            </div>
+            <div class="graph-x-axis">
+              <span *ngFor="let hour of [0,6,12,18,23]">{{ hour }}:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+
+tpsgraph.css
+
+.tps-graph-container {
+  padding: 2rem;
+  min-height: 100vh;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.page-header h1 {
+  font-size: 2rem;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.page-header p {
+  color: var(--text-secondary);
+}
+
+.controls-section {
+  background: var(--bg-secondary);
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  margin-bottom: 2rem;
+  border: 1px solid var(--border-color);
+}
+
+.date-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.control-group label {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.control-group input {
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+.control-group input:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.1);
+}
+
+.apply-btn {
+  padding: 0.75rem 1.5rem;
+  background: var(--accent-color);
+  color: var(--text-primary);
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  height: fit-content;
+}
+
+.apply-btn:hover {
+  background: #e6c200;
+  transform: translateY(-1px);
+}
+
+.chart-section {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.graph-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.graph-header h3 {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.graph-stats {
+  display: flex;
+  gap: 2rem;
+}
+
+.stat {
+  text-align: center;
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.stat-value {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.graph-placeholder {
+  padding: 2rem;
+}
+
+.custom-graph {
+  display: flex;
+  height: 400px;
+  gap: 1rem;
+}
+
+.graph-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  padding-bottom: 2rem;
+}
+
+.graph-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.graph-bars {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.graph-bar {
+  flex: 1;
+  background: linear-gradient(to top, #4f46e5, #8b5cf6);
+  border-radius: 4px 4px 0 0;
+  min-height: 20px;
+  position: relative;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.graph-bar:hover {
+  opacity: 0.8;
+  transform: scaleY(1.05);
+}
+
+.bar-value {
+  position: absolute;
+  top: -25px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  padding: 2px 6px;
+  border-radius: 4px;
+  box-shadow: var(--card-shadow);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.graph-bar:hover .bar-value {
+  opacity: 1;
+}
+
+.graph-x-axis {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.getBarColor(tps: number): string {
+  if (tps > 1000) return 'linear-gradient(to top, #ef4444, #f97316)';
+  if (tps > 700) return 'linear-gradient(to top, #f59e0b, #eab308)';
+  return 'linear-gradient(to top, #10b981, #34d399)';
+}
+
+
+
+
+
+tpstable.ts
+
+import { Component, OnInit } from '@angular/core';
+
+interface TpsData {
+  timestamp: string;
+  tps: number;
+  responseTime: number;
+  errorRate: number;
+  status: string;
+}
+
+@Component({
+  selector: 'app-tps-table',
+  templateUrl: './tps-table.component.html',
+  styleUrls: ['./tps-table.component.css']
+})
+export class TpsTableComponent implements OnInit {
+  startDate: string;
+  endDate: string;
+  
+  tpsData: TpsData[] = [];
+
+  ngOnInit() {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - 7);
+    
+    this.startDate = this.formatDate(start);
+    this.endDate = this.formatDate(end);
+    this.generateTableData();
+  }
+
+  private formatDate(date: Date): string {
+    return date.toISOString().split('T')[0];
+  }
+
+  onDateRangeChange() {
+    this.generateTableData();
+  }
+
+  generateTableData() {
+    // Mock data generation
+    this.tpsData = [];
+    const baseDate = new Date(this.startDate);
+    
+    for (let i = 0; i < 50; i++) {
+      const date = new Date(baseDate);
+      date.setHours(date.getHours() + i);
+      
+      this.tpsData.push({
+        timestamp: date.toISOString(),
+        tps: Math.floor(Math.random() * 1000) + 500,
+        responseTime: Math.random() * 200 + 50,
+        errorRate: Math.random() * 5,
+        status: Math.random() > 0.1 ? 'Healthy' : 'Degraded'
+      });
+    }
+  }
+
+  getStatusClass(status: string): string {
+    return status.toLowerCase();
+  }
+}
+
+
+
+
+tpstable.html
+
+
+<div class="tps-table-container">
+  <header class="page-header">
+    <h1>TPS Table</h1>
+    <p>Detailed Transactions Per Second data</p>
+  </header>
+
+  <div class="controls-section">
+    <div class="date-controls">
+      <div class="control-group">
+        <label for="startDate">Start Date</label>
+        <input type="date" id="startDate" [(ngModel)]="startDate" (change)="onDateRangeChange()">
+      </div>
+      <div class="control-group">
+        <label for="endDate">End Date</label>
+        <input type="date" id="endDate" [(ngModel)]="endDate" (change)="onDateRangeChange()">
+      </div>
+      <button class="apply-btn" (click)="onDateRangeChange()">Apply</button>
+    </div>
+  </div>
+
+  <div class="table-section">
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>TPS</th>
+            <th>Response Time (ms)</th>
+            <th>Error Rate (%)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of tpsData">
+            <td>{{ row.timestamp | date:'medium' }}</td>
+            <td class="tps-value">{{ row.tps }}</td>
+            <td class="response-time">{{ row.responseTime.toFixed(2) }}</td>
+            <td class="error-rate">{{ row.errorRate.toFixed(2) }}%</td>
+            <td>
+              <span class="status-badge" [class]="getStatusClass(row.status)">
+                {{ row.status }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+
+
+tpstable.css
+
+
+.tps-table-container {
+  padding: 2rem;
+  min-height: 100vh;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.page-header h1 {
+  font-size: 2rem;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.page-header p {
+  color: var(--text-secondary);
+}
+
+.controls-section {
+  background: var(--bg-secondary);
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  margin-bottom: 2rem;
+  border: 1px solid var(--border-color);
+}
+
+.date-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.control-group label {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.control-group input {
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+.control-group input:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.1);
+}
+
+.apply-btn {
+  padding: 0.75rem 1.5rem;
+  background: var(--accent-color);
+  color: var(--text-primary);
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  height: fit-content;
+}
+
+.apply-btn:hover {
+  background: #e6c200;
+  transform: translateY(-1px);
+}
+
+.table-section {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th {
+  background: var(--bg-primary);
+  padding: 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-primary);
+  border-bottom: 2px solid var(--border-color);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.data-table td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease;
+}
+
+.data-table tbody tr:hover {
+  background-color: var(--hover-color);
+}
+
+.tps-value {
+  font-weight: 700;
+  color: #4f46e5;
+}
+
+.response-time {
+  font-weight: 600;
+}
+
+.error-rate {
+  font-weight: 600;
+  color: #ef4444;
+}
+
+.status-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.status-badge.healthy {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-badge.degraded {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .tps-table-container {
+    padding: 1rem;
+  }
+  
+  .data-table {
+    font-size: 0.8rem;
+  }
+  
+  .data-table th,
+  .data-table td {
+    padding: 0.5rem;
+  }
+}
+
+
+
+
+
+
+
+
+server response.ts
+
+import { Component, OnInit } from '@angular/core';
+
+interface ServerMetric {
+  name: string;
+  value: string;
+  status: 'good' | 'warning' | 'critical';
+  trend: 'up' | 'down' | 'stable';
+}
+
+@Component({
+  selector: 'app-server-response',
+  templateUrl: './server-response.component.html',
+  styleUrls: ['./server-response.component.css']
+})
+export class ServerResponseComponent implements OnInit {
+  
+  serverMetrics: ServerMetric[] = [];
+
+  ngOnInit() {
+    this.generateMetrics();
+  }
+
+  generateMetrics() {
+    this.serverMetrics = [
+      { name: 'CPU Usage', value: '45%', status: 'good', trend: 'stable' },
+      { name: 'Memory Usage', value: '78%', status: 'warning', trend: 'up' },
+      { name: 'Disk I/O', value: '230 MB/s', status: 'good', trend: 'down' },
+      { name: 'Network In', value: '1.2 Gbps', status: 'good', trend: 'up' },
+      { name: 'Network Out', value: '890 Mbps', status: 'good', trend: 'stable' },
+      { name: 'Database Connections', value: '156/200', status: 'warning', trend: 'up' },
+      { name: 'Cache Hit Rate', value: '92%', status: 'good', trend: 'stable' },
+      { name: 'Error Rate', value: '0.8%', status: 'good', trend: 'down' },
+      { name: 'Response Time', value: '145ms', status: 'good', trend: 'stable' },
+      { name: 'Uptime', value: '99.98%', status: 'good', trend: 'stable' },
+      { name: 'Queue Length', value: '23', status: 'warning', trend: 'up' },
+      { name: 'Active Users', value: '1,234', status: 'good', trend: 'up' },
+      { name: 'API Calls/min', value: '12.4k', status: 'good', trend: 'up' },
+      { name: 'SSL Expiry', value: '30 days', status: 'good', trend: 'down' },
+      { name: 'Backup Status', value: 'Healthy', status: 'good', trend: 'stable' }
+    ];
+  }
+
+  getStatusClass(status: string): string {
+    return status;
+  }
+
+  getTrendIcon(trend: string): string {
+    switch (trend) {
+      case 'up': return '↗️';
+      case 'down': return '↘️';
+      case 'stable': return '→';
+      default: return '→';
+    }
+  }
+}
+
+
+
+
+server response.html
+
+<div class="server-response-container">
+  <header class="page-header">
+    <h1>Server Response</h1>
+    <p>Real-time server metrics and performance indicators</p>
+  </header>
+
+  <div class="metrics-grid">
+    <div *ngFor="let metric of serverMetrics" 
+         class="metric-card" 
+         [class]="getStatusClass(metric.status)">
+      <div class="metric-header">
+        <h3 class="metric-name">{{ metric.name }}</h3>
+        <span class="trend-icon">{{ getTrendIcon(metric.trend) }}</span>
+      </div>
+      <div class="metric-value">{{ metric.value }}</div>
+      <div class="metric-status">
+        <span class="status-dot" [class]="metric.status"></span>
+        {{ metric.status | titlecase }}
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+
+serverresponse.css
+
+.server-response-container {
+  padding: 2rem;
+  min-height: 100vh;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.page-header h1 {
+  font-size: 2rem;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.page-header p {
+  color: var(--text-secondary);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+.metric-card {
+  background: var(--bg-secondary);
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  border: 2px solid transparent;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.metric-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.metric-card.good {
+  border-left: 4px solid #10b981;
+}
+
+.metric-card.warning {
+  border-left: 4px solid #f59e0b;
+}
+
+.metric-card.critical {
+  border-left: 4px solid #ef4444;
+}
+
+.metric-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.metric-name {
+  font-size: 1rem;
+  color: var(--text-primary);
+  font-weight: 600;
+  margin: 0;
+}
+
+.trend-icon {
+  font-size: 1.2rem;
+}
+
+.metric-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.metric-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-dot.good {
+  background: #10b981;
+}
+
+.status-dot.warning {
+  background: #f59e0b;
+}
+
+.status-dot.critical {
+  background: #ef4444;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .server-response-container {
+    padding: 1rem;
+  }
+  
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+
+
+styles.css
+
+
+/* Global Styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: all 0.3s ease;
+  line-height: 1.6;
+}
+
+/* Smooth transitions for all interactive elements */
+button, a, input, select {
+  transition: all 0.3s ease;
+}
+
+/* Focus styles for accessibility */
+button:focus, input:focus, select:focus {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+/* Loading animation */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.loading {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Fade in animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.5s ease-out;
+}
+
+/* Slide in animations */
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.slide-in-left {
+  animation: slideInLeft 0.5s ease-out;
+}
+
+.slide-in-right {
+  animation: slideInRight 0.5s ease-out;
+}
+
+
+
+
+
+
+src/
+├── app/
+│   ├── dashboard/
+│   │   ├── dashboard.component.ts
+│   │   ├── dashboard.component.html
+│   │   └── dashboard.component.css
+│   ├── sidebar/
+│   │   ├── sidebar.component.ts
+│   │   ├── sidebar.component.html
+│   │   └── sidebar.component.css
+│   ├── tps-graph/
+│   │   ├── tps-graph.component.ts
+│   │   ├── tps-graph.component.html
+│   │   └── tps-graph.component.css
+│   ├── tps-table/
+│   │   ├── tps-table.component.ts
+│   │   ├── tps-table.component.html
+│   │   └── tps-table.component.css
+│   ├── server-response/
+│   │   ├── server-response.component.ts
+│   │   ├── server-response.component.html
+│   │   └── server-response.component.css
+│   ├── app.component.ts
+│   ├── app.component.html
+│   ├── app.component.css
+│   ├── app.module.ts
+│   └── app-routing.module.ts
+├── styles.css
+└── index.html
